@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { restroomKeysForBounds, unpackPoi } from "./poi-tiles.ts";
+import { restroomKeysForBounds, unpackKind, unpackPoi } from "./poi-tiles.ts";
 import { matchesNearbyFilter } from "./search-radius.ts";
 
 test("public restroom tile rows unpack as unverified public restrooms", () => {
@@ -28,4 +28,27 @@ test("restroom tiles use 5 degree cells", () => {
     "35_-100",
     "35_-95",
   ]);
+});
+
+test("venue catalog kinds unpack as public or customer places with restrooms", () => {
+  const library = unpackPoi({ i: "osm:node:10", o: "node/10", n: "Austin Public Library", a: 30.26, g: -97.74, k: "l" });
+  assert.equal(library.kind, "business");
+  assert.equal(library.accessType, "public");
+  assert.equal(library.unverified, true);
+  assert.ok(matchesNearbyFilter(library, "business"));
+
+  const transit = unpackPoi({ i: "osm:node:11", o: "node/11", n: "Union Station", a: 39.75, g: -105.0, k: "x" });
+  assert.equal(transit.kind, "business");
+  assert.equal(transit.accessType, "public");
+
+  const rest = unpackPoi({ i: "osm:node:12", o: "node/12", n: "I-35 rest area", a: 32.0, g: -97.0, k: "r" });
+  assert.equal(rest.kind, "toilet");
+  assert.equal(rest.accessType, "public");
+
+  const food = unpackPoi({ i: "osm:node:13", o: "node/13", n: "Whataburger", a: 32.7, g: -96.8, k: "f" });
+  assert.equal(food.kind, "restaurant");
+  assert.equal(food.customersOnly, true);
+
+  assert.equal(unpackKind("c").kind, "business");
+  assert.equal(unpackKind("h").accessType, "customers");
 });

@@ -46,6 +46,7 @@ import {
 } from "@/lib/native";
 import { composeMapPins, dropMinePin, keepMinePins, resolveOpenPin, reviewSheetOpen } from "@/lib/map-session";
 import { loadPoiTiles } from "@/lib/poi-tiles";
+import { addedPinToast } from "@/lib/pin-policy";
 import { ADD_SPAM_COPY } from "@/lib/pin-policy";
 import { getReviewer } from "@/lib/reviewer";
 import { usePersistentUser } from "@/lib/session-keep";
@@ -323,13 +324,10 @@ export function FinderApp() {
       setExpanded(true);
       if (result.nationwide && result.pointsEarned) celebratePoints(result.pointsEarned);
       toast.success(
-        result.nationwide
-          ? result.pointsEarned
-            ? `Nationwide · +${result.pointsEarned} pts · add your review`
-            : "Nationwide · add your review"
-          : result.bathroom.visibility === "personal"
-            ? "Named · now add your review. Only you can see this pin."
-            : "Named · on your map until verified. Points after it goes nationwide.",
+        addedPinToast({
+          visibility: result.bathroom.visibility,
+          pointsEarned: result.pointsEarned,
+        }),
       );
     },
     onError: (err) => {
