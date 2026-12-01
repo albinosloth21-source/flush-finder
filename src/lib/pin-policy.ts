@@ -3,7 +3,19 @@ import { haversineMeters } from "./geo.ts";
 export const ADD_WINDOW_MS = 20 * 60 * 1000;
 export const ADD_HOLD_MS = 30 * 60 * 1000;
 export const ADD_BURST_LIMIT = 4;
-export const NATIONWIDE_ACCOUNTS = 5;
+/**
+ * Unique verified accounts in a 30 m cluster before a public-use pin is shown
+ * to everyone. 1 = visible immediately (current default). Set this to 6 to
+ * restore the old confirmation gate without a code rewrite.
+ */
+export const PUBLIC_PIN_MIN_ACCOUNTS = 1;
+/**
+ * Unique accounts needed in that same cluster before add-pin points are
+ * awarded. Kept at the old gate (6) so immediate sharing does not farm points.
+ */
+export const POINTS_PIN_MIN_ACCOUNTS = 6;
+/** @deprecated Use POINTS_PIN_MIN_ACCOUNTS. `shouldApproveNationwide` is `uniqueAccounts > NATIONWIDE_ACCOUNTS`. */
+export const NATIONWIDE_ACCOUNTS = POINTS_PIN_MIN_ACCOUNTS - 1;
 export const CLUSTER_METERS = 30;
 
 export type PinVisibility = "public" | "pending" | "personal";
@@ -32,8 +44,46 @@ export function holdActive(heldUntil: number | string | Date | null | undefined,
   return Number.isFinite(ts) && ts > now;
 }
 
-export function startingVisibility(personal: boolean): PinVisibility {
-  return personal ? "personal" : "pending";
+export function startingVisibility(
+  personal: boolean,
+  minAccounts = PUBLIC_PIN_MIN_ACCOUNTS,
+): PinVisibility {
+  if (personal) return "personal";
+  return minAccounts <= 1 ? "public" : "pending";
+}
+
+export function shouldPublishPin(
+  uniqueAccounts: number,
+  minAccounts = PUBLIC_PIN_MIN_ACCOUNTS,
+): boolean {
+  return uniqueAccounts >= minAccounts;
+}
+
+export function publicPinHint(
+  personal: boolean,
+  minAccounts = PUBLIC_PIN_MIN_ACCOUNTS,
+): string {
+  if (personal) return "Only you will see this pin.";
+  if (minAccounts <= 1) {
+    return "Everyone will see this pin as soon as you save it. Mark it personal if it should stay only on your map.";
+  }
+  return `Stays on your map until ${minAccounts} verified accounts drop a public pin within 30 meters. Then it goes nationwide.`;
+}
+
+export function addedPinToast(input: {
+  visibility: PinVisibility;
+  pointsEarned?: number;
+}): string {
+  if (input.visibility === "personal") {
+    return "Named · now add your review. Only you can see this pin.";
+  }
+  if (input.visibility === "pending") {
+    return "Named · on your map until verified. Points after it goes nationwide.";
+  }
+  if (input.pointsEarned) {
+    return `Everyone can see this pin · +${input.pointsEarned} pts · add your review`;
+  }
+  return "Everyone can see this pin · add your review.";
 }
 
 export function isCatalogSource(source: string | null | undefined): boolean {
@@ -85,7 +135,7 @@ export function uniquePublicAdders(pins: ClusterPin[], center: { lat: number; ln
 }
 
 export function shouldApproveNationwide(uniqueAccounts: number): boolean {
-  return uniqueAccounts > NATIONWIDE_ACCOUNTS;
+  return uniqueAccounts >= POINTS_PIN_MIN_ACCOUNTS;
 }
 
 export function idsToPromoteNationwide(pins: ClusterPin[], center: { lat: number; lng: number }): string[] {

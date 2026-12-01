@@ -384,7 +384,8 @@ describe("Flush Finder 10,000 functional checks", () => {
     check(shouldHoldAfterAdds(3) === false, "3 adds ok");
     check(shouldHoldAfterAdds(4) === true, "4th window trips hold on next");
     check(startingVisibility(true) === "personal", "personal start");
-    check(startingVisibility(false) === "pending", "public start pending");
+    check(startingVisibility(false) === "public", "public start is visible to everyone");
+    check(startingVisibility(false, 6) === "pending", "raising PUBLIC_PIN_MIN_ACCOUNTS restores pending");
     check(isCatalogSource("osm") && isCatalogSource("seed"), "catalog sources");
     check(!isCatalogSource("user"), "user pins are not catalog");
     check(isVisibleOnMap({ source: "osm", visibility: "pending" }, null), "osm always on map");
@@ -1625,7 +1626,7 @@ describe("Stay signed in, personal restrooms, and seamless running", () => {
       check(matchesNearbyFilter(homePin, "all"), "home pins in all");
       check(!matchesNearbyFilter(homePin, "gas"), "home is not gas");
       check(homePin.kind === "home", "kind holds");
-      check(startingVisibility(homePin.kind === "home") === "personal" || startingVisibility(false) === "pending", "visibility from kind");
+      check(startingVisibility(homePin.kind === "home") === "personal", "visibility from kind");
 
       const miles = RADIUS_MILES[i % RADIUS_MILES.length];
       const nearby = pinsInRadius([homePin, room({ id: `far-${i}`, lat: origin.lat + 1, lng: origin.lng, kind: "gas" })], origin, miles);
