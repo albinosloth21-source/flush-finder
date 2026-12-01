@@ -8,7 +8,7 @@ export type TilePoi = {
   name: string;
   lat: number;
   lng: number;
-  kind: "gas" | "grocery" | "toilet";
+  kind: "gas" | "grocery" | "toilet" | "business" | "restaurant";
 };
 
 export function tileKey(lat: number, lng: number): string {
@@ -65,21 +65,29 @@ export function lookupGrid(
   return hits;
 }
 
-export function catalogToBathroom(row: {
-  id: string;
-  osm: string;
-  name: string;
-  lat: number;
-  lng: number;
-}, kind: "gas" | "grocery" | "toilet"): Bathroom {
+export type CatalogKind = "gas" | "grocery" | "toilet" | "business" | "restaurant";
+
+export function catalogToBathroom(
+  row: {
+    id: string;
+    osm: string;
+    name: string;
+    lat: number;
+    lng: number;
+  },
+  kind: CatalogKind,
+  opts?: { accessType?: "public" | "customers"; unverified?: boolean },
+): Bathroom {
   const restroom = kind === "toilet";
+  const accessType = opts?.accessType ?? (restroom ? "public" : "customers");
+  const unverified = opts?.unverified ?? restroom;
   return {
     id: row.id,
     osmId: row.osm,
     name: row.name,
     lat: row.lat,
     lng: row.lng,
-    accessType: restroom ? "public" : "customers",
+    accessType,
     fee: null,
     wheelchair: null,
     address: null,
@@ -94,7 +102,7 @@ export function catalogToBathroom(row: {
     avgAccessibility: null,
     avgAtmosphere: null,
     askForKey: false,
-    customersOnly: !restroom,
-    ...(restroom ? { unverified: true } : {}),
+    customersOnly: accessType === "customers",
+    ...(unverified ? { unverified: true } : {}),
   };
 }

@@ -3,8 +3,8 @@ import { z } from "zod";
 import { authMiddleware, optionalAuthMiddleware } from "@/lib/auth/middleware";
 import { getSql } from "@/lib/db";
 import { bboxSpanMeters, haversineMeters } from "@/lib/geo";
-import { mergeBathrooms, hideRemoved } from "@/lib/merge-bathrooms";
 import { OSM_MAX_SPAN_M } from "@/lib/constants";
+import { mergeBathrooms, hideRemoved } from "@/lib/merge-bathrooms";
 import { assertCivil } from "@/lib/moderation";
 import { parseDaysOpen } from "@/lib/search-radius";
 import { isWorshipVenue } from "@/lib/worship";
@@ -255,10 +255,12 @@ export const listOsmBathrooms = createServerFn({ method: "GET" })
     const span = bboxSpanMeters(data);
     if (span > OSM_MAX_SPAN_M) return [] as Bathroom[];
     try {
+      // Read-only: nationwide tiles are the main source. Overpass still fills
+      // gaps at close zoom, but we do not write those hits into the database
+      // (rememberOsmPins would mutate production on every map pan).
       const rooms = await fetchOsmBathrooms(data, span);
       try {
         const sql = await getSql();
-        await rememberOsmPins(sql, rooms);
         const removed = await sql.query<{ id: string; osm_id: string | null }>(
           `select id, osm_id from removed_venues
            where lat between $1 and $2 and lng between $3 and $4`,
@@ -939,7 +941,17 @@ function osmKind(tags: Record<string, string>): VenueKind | null {
   const highway = (tags.highway ?? "").toLowerCase();
   if (amenity === "place_of_worship") return null;
   if (isWorshipVenue(tags.name || tags["name:en"] || tags.brand, { amenity })) return null;
+  const railway = (tags.railway ?? "").toLowerCase();
+  const publicTransport = (tags.public_transport ?? "").toLowerCase();
   if (amenity === "toilets" || highway === "rest_area" || highway === "services") return "toilet";
+  if (
+    amenity === "bus_station" ||
+    amenity === "ferry_terminal" ||
+    railway === "station" ||
+    publicTransport === "station"
+  ) {
+    return "business";
+  }
   if (amenity === "fuel" || amenity === "charging_station") return "gas";
   if (
     amenity === "restaurant" ||
