@@ -32,6 +32,7 @@ import {
   ratingCaption,
   type RatingAspectKey,
 } from "@/lib/labels";
+import { publicPinHint } from "@/lib/pin-policy";
 import { formatOperatingHours, hoursFromPin, hoursStatus, reportHours, weekSchedule, WEEK_DAYS, type WeekDay } from "@/lib/search-radius";
 import type { AccessType, Bathroom, Review, VenueKind, WalkingRoute } from "@/lib/types";
 import { CIVIL_COPY, isCivil } from "@/lib/moderation";
@@ -1017,9 +1018,7 @@ export function AddBathroomForm({
             </button>
           </div>
           <p className="mt-2 text-[0.75rem] text-subtle">
-            {personal
-              ? "Only you will see this pin."
-              : "Stays on your map until 6 verified accounts drop a public pin within 30 meters. Then it goes nationwide."}
+            {publicPinHint(personal)}
           </p>
         </fieldset>
         {!civil ? <p className="text-[0.75rem] text-danger">{CIVIL_COPY}</p> : null}

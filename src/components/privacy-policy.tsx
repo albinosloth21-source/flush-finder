@@ -53,7 +53,24 @@ export function PrivacyPolicyText() {
       </section>
 
       <section>
-        <h2 className="font-display text-lg font-semibold">3. Accounts and sign-in</h2>
+        <h2 className="font-display text-lg font-semibold">3. Map and restroom listings</h2>
+        <p className="mt-2 text-muted">
+          Public restroom and business locations on the map are compiled from{" "}
+          <a className="text-foreground underline-offset-4 hover:underline" href="https://www.openstreetmap.org/copyright">
+            OpenStreetMap
+          </a>{" "}
+          data, © OpenStreetMap contributors, and used under the{" "}
+          <a className="text-foreground underline-offset-4 hover:underline" href="https://opendatacommons.org/licenses/odbl/">
+            Open Database License (ODbL)
+          </a>
+          . A listing means a place that typically has a restroom, not a guarantee that one is open
+          or that we have been there. You can confirm a place with a review. User-placed pins are
+          shared with everyone as soon as they are saved, unless marked personal.
+        </p>
+      </section>
+
+      <section>
+        <h2 className="font-display text-lg font-semibold">4. Accounts and sign-in</h2>
         <p className="mt-2 text-muted">
           An account is optional. Guests can look around. To review, add a restroom, or earn titles
           you sign in with one of these, when that method is turned on for the server:
@@ -75,7 +92,7 @@ export function PrivacyPolicyText() {
       </section>
 
       <section>
-        <h2 className="font-display text-lg font-semibold">4. Reviews, pins, and points</h2>
+        <h2 className="font-display text-lg font-semibold">5. Reviews, pins, and points</h2>
         <p className="mt-2 text-muted">
           Reviews store the toilet ratings, any note you write, your display name, and your equipped
           title, tied to your account. Points, the titles you unlock, and the title you have
@@ -87,7 +104,7 @@ export function PrivacyPolicyText() {
       </section>
 
       <section>
-        <h2 className="font-display text-lg font-semibold">5. Selling data</h2>
+        <h2 className="font-display text-lg font-semibold">6. Selling data</h2>
         <p className="mt-2 text-muted">
           Account → Privacy has a switch labeled “{PRIVACY_SWITCH_LABEL}”. It is off by default.
           Only someone who has confirmed they are {MIN_AGE} or older can turn it on. While it is
@@ -102,7 +119,7 @@ export function PrivacyPolicyText() {
       </section>
 
       <section>
-        <h2 className="font-display text-lg font-semibold">6. How long we keep it</h2>
+        <h2 className="font-display text-lg font-semibold">7. How long we keep it</h2>
         <ul className="mt-2 list-disc space-y-1.5 pl-5 text-muted">
           <li>Account, points, titles, and the privacy switch: until you delete the account.</li>
           <li>Sessions: until they expire, you sign out, or you delete the account.</li>
@@ -114,7 +131,7 @@ export function PrivacyPolicyText() {
       </section>
 
       <section>
-        <h2 className="font-display text-lg font-semibold">7. Delete your account</h2>
+        <h2 className="font-display text-lg font-semibold">8. Delete your account</h2>
         <p className="mt-2 text-muted">
           In the app or on the website: Account → Titles → Delete my account. The same control is on
           the public page{" "}
@@ -127,7 +144,7 @@ export function PrivacyPolicyText() {
       </section>
 
       <section>
-        <h2 className="font-display text-lg font-semibold">8. Contact</h2>
+        <h2 className="font-display text-lg font-semibold">9. Contact</h2>
         <p className="mt-2 text-muted">
           Questions about this policy:{" "}
           <a className="text-foreground underline-offset-4 hover:underline" href={`mailto:${PRIVACY_CONTACT_EMAIL}`}>
