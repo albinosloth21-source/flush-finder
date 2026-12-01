@@ -1,3 +1,10 @@
+# User-placed pins
+
+- A public-use pin is visible to everyone as soon as it is saved (`PUBLIC_PIN_MIN_ACCOUNTS = 1` in `src/lib/pin-policy.ts`). Set that constant to 6 to restore the old confirmation gate.
+- Personal pins stay only on the owner's map.
+- Adding more than 4 bathrooms in 20 minutes holds the account for 30 minutes.
+- The owner can remove their own pin. Anyone with a confirmed account can mark a restroom gone (existing removal path). Points for adding a pin still require 6 unique accounts in a 30 m cluster.
+
 # Review reports and moderation
 
 - Signed-in, email-confirmed users see **Report** under each review and pick a reason (spam, offensive, false/misleading, private info, other).
