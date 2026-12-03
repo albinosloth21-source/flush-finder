@@ -514,6 +514,8 @@
 .ff-filter[data-kind="business"] { --chip: var(--color-pin-business); }
 .ff-filter[data-kind="home"] { --chip: var(--color-pin-personal); }
 .ff-filter[data-kind="rated"] { --chip: var(--color-pin-rated); }
+.ff-filter[data-kind="family"] { --chip: var(--color-pin-personal); }
+.ff-filter[data-kind="changing"] { --chip: var(--color-pin-grocery); }
 .ff-filter[data-kind="all"].is-on { color: var(--color-surface); }
 .ff-filter[data-kind="rated"].is-on { color: var(--color-surface-2); }
 

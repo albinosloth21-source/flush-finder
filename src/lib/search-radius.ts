@@ -55,10 +55,18 @@ export function pinsInRadius<T extends { lat: number; lng: number }>(
 }
 
 export function matchesNearbyFilter(
-  room: { kind: string; visibility?: string | null; reviewCount: number },
+  room: {
+    kind: string;
+    visibility?: string | null;
+    reviewCount: number;
+    familyReports?: number | null;
+    changingTableReports?: number | null;
+  },
   filter: string,
 ): boolean {
   if (filter === "all") return true;
+  if (filter === "family") return (room.familyReports ?? 0) > 0;
+  if (filter === "changing") return (room.changingTableReports ?? 0) > 0;
   if (filter === "rated") return room.reviewCount > 0;
   if (filter === "personal") return room.visibility === "personal" || room.kind === "home";
   return room.kind === filter;

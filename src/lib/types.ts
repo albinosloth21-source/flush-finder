@@ -32,6 +32,10 @@ export type Bathroom = {
   avgAtmosphere: number | null;
   askForKey: boolean;
   customersOnly: boolean;
+  /** Reviewers who said this is a family restroom. */
+  familyReports?: number;
+  /** Reviewers who said it has a baby changing table. */
+  changingTableReports?: number;
   hoursOpen?: string | null;
   hoursClose?: string | null;
   daysOpen?: string[];
@@ -49,6 +53,8 @@ export type Review = {
   atmosphere: number;
   accessType: Exclude<AccessType, "unknown">;
   askForKey: boolean;
+  familyRestroom?: boolean;
+  changingTable?: boolean;
   critique: string;
   reviewerName: string;
   reviewerTitle: string | null;
