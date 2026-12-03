@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { formatDistanceToNowStrict } from "date-fns";
 import {
   Accessibility,
+  Baby,
   ChevronLeft,
   Clock,
   Footprints,
@@ -10,6 +11,7 @@ import {
   Plus,
   KeyRound,
   Store,
+  Users,
   X,
 } from "lucide-react";
 import { ToiletRating } from "@/components/toilet-rating";
@@ -33,6 +35,14 @@ import {
   type RatingAspectKey,
 } from "@/lib/labels";
 import { publicPinHint } from "@/lib/pin-policy";
+import {
+  FEATURE_LABELS,
+  featureReports,
+  featureSummary,
+  hasFeature,
+  reviewHasFeature,
+  type RestroomFeature,
+} from "@/lib/restroom-features";
 import { formatOperatingHours, hoursFromPin, hoursStatus, reportHours, weekSchedule, WEEK_DAYS, type WeekDay } from "@/lib/search-radius";
 import type { AccessType, Bathroom, Review, VenueKind, WalkingRoute } from "@/lib/types";
 import { CIVIL_COPY, isCivil } from "@/lib/moderation";
@@ -52,6 +62,8 @@ export type NearbyFilter =
   | "grocery"
   | "park"
   | "business"
+  | "family"
+  | "changing"
   | "rated";
 
 const FILTERS: { id: NearbyFilter; label: string }[] = [
@@ -63,6 +75,8 @@ const FILTERS: { id: NearbyFilter; label: string }[] = [
   { id: "grocery", label: "Grocery" },
   { id: "park", label: "Parks" },
   { id: "business", label: "Shops" },
+  { id: "family", label: "Family restrooms" },
+  { id: "changing", label: "Changing tables" },
   { id: "rated", label: "Rated" },
 ];
 
@@ -221,6 +235,18 @@ export function NearbyList({
                     Customers only
                   </Badge>
                   {room.askForKey ? <Badge variant="default">Ask for key</Badge> : null}
+                  {hasFeature(room, "family") ? (
+                    <Badge variant="default">
+                      <Users className="size-3" />
+                      Family
+                    </Badge>
+                  ) : null}
+                  {hasFeature(room, "changing") ? (
+                    <Badge variant="default">
+                      <Baby className="size-3" />
+                      Changing table
+                    </Badge>
+                  ) : null}
                   {room.unverified && room.reviewCount === 0 ? (
                     <Badge variant="outline" className="ff-unverified">Unverified, confirm it?</Badge>
                   ) : null}
@@ -234,6 +260,65 @@ export function NearbyList({
             </button>
           </li>
         ))}
+      </ul>
+    </div>
+  );
+}
+
+function FeaturePanel({
+  feature,
+  bathroom,
+  reviews,
+  canReview,
+  reviewHint,
+  onReview,
+}: {
+  feature: RestroomFeature;
+  bathroom: Bathroom;
+  reviews: Review[];
+  canReview: boolean;
+  reviewHint: "guest" | "confirm" | "ready" | "pending";
+  onReview: () => void;
+}) {
+  const flagged = reviews.filter((review) => reviewHasFeature(review, feature));
+  const count = Math.max(featureReports(bathroom, feature), flagged.length);
+  const Icon = feature === "family" ? Users : Baby;
+  return (
+    <div className="mt-4" data-ff-feature-panel={feature}>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="font-display flex items-center gap-1.5 text-lg font-semibold">
+          <Icon className="size-4" />
+          {FEATURE_LABELS[feature].long}
+        </h3>
+        {reviewHint !== "pending" && canReview ? (
+          <Button size="sm" onClick={onReview}>
+            <Plus className="size-4" />
+            Write review
+          </Button>
+        ) : null}
+      </div>
+      <p className="mt-1 text-sm text-muted">{featureSummary(count, feature)}</p>
+      <ul className="mt-3 space-y-3">
+        {flagged.length === 0 ? (
+          <li className="rounded-[var(--radius-lg)] bg-foreground/4 p-3.5 text-sm text-muted">
+            {FEATURE_LABELS[feature].empty}
+          </li>
+        ) : (
+          flagged.map((review) => (
+            <li key={review.id} className="rounded-[var(--radius-lg)] bg-foreground/4 p-3.5">
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-[0.75rem] font-medium">
+                  {review.reviewerName}
+                  <span className="ml-1.5 font-normal text-subtle"> · Verified</span>
+                </p>
+                <time className="text-[0.75rem] text-subtle" dateTime={review.createdAt}>
+                  {safeRelative(review.createdAt)}
+                </time>
+              </div>
+              {review.critique ? <p className="mt-2 text-base leading-relaxed">{review.critique}</p> : null}
+            </li>
+          ))
+        )}
       </ul>
     </div>
   );
@@ -341,7 +426,7 @@ export function BathroomDetail({
   const overall = overallScore(bathroom.avgRating, shownReviews);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [reason, setReason] = useState<(typeof REMOVE_REASONS)[number]["value"]>("gone");
-  const [detailTab, setDetailTab] = useState<"reviews" | "hours">("reviews");
+  const [detailTab, setDetailTab] = useState<"reviews" | "hours" | RestroomFeature>("reviews");
   const canDeleteMine = bathroom.mine && bathroom.source === "user";
   const hoursLabel = hoursFromPin(bathroom, shownReviews);
   const hours = reportHours(bathroom, shownReviews);
@@ -429,6 +514,18 @@ export function BathroomDetail({
               Step-free
             </Badge>
           ) : null}
+          {hasFeature(bathroom, "family") ? (
+            <Badge variant="default" data-ff-family-chip>
+              <Users className="size-3" />
+              {featureSummary(featureReports(bathroom, "family"), "family")}
+            </Badge>
+          ) : null}
+          {hasFeature(bathroom, "changing") ? (
+            <Badge variant="default" data-ff-changing-chip>
+              <Baby className="size-3" />
+              {featureSummary(featureReports(bathroom, "changing"), "changing")}
+            </Badge>
+          ) : null}
           {bathroom.fee ? <Badge variant="outline">Fee</Badge> : null}
           {bathroom.visibility === "personal" ? <Badge variant="warn">Personal</Badge> : null}
           {bathroom.visibility === "pending" && bathroom.mine ? (
@@ -449,7 +546,7 @@ export function BathroomDetail({
 
         <Separator className="my-4" />
 
-        <div className="flex gap-1.5" role="tablist" aria-label="Restroom details">
+        <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Restroom details">
           <button
             type="button"
             role="tab"
@@ -476,9 +573,35 @@ export function BathroomDetail({
           >
             Hours
           </button>
+          {(["family", "changing"] as const).map((feature) => (
+            <button
+              key={feature}
+              type="button"
+              role="tab"
+              aria-selected={detailTab === feature}
+              data-ff-detail-tab={feature}
+              className={cn(
+                "h-11 shrink-0 rounded-full px-4 text-sm font-semibold",
+                detailTab === feature ? "bg-foreground text-surface" : "bg-foreground/6 text-foreground",
+              )}
+              onClick={() => setDetailTab(feature)}
+            >
+              {FEATURE_LABELS[feature].long}
+              {hasFeature(bathroom, feature) ? ` (${featureReports(bathroom, feature)})` : ""}
+            </button>
+          ))}
         </div>
 
-        {detailTab === "hours" ? (
+        {detailTab === "family" || detailTab === "changing" ? (
+          <FeaturePanel
+            feature={detailTab}
+            bathroom={bathroom}
+            reviews={shownReviews}
+            canReview={canReview}
+            reviewHint={reviewHint}
+            onReview={onReview}
+          />
+        ) : detailTab === "hours" ? (
           <HoursPanel
             bathroom={bathroom}
             reviews={shownReviews}
@@ -546,6 +669,16 @@ export function BathroomDetail({
                   <AccessChip on={review.askForKey} icon={<KeyRound className="size-3" />}>
                     Ask for key
                   </AccessChip>
+                  {review.familyRestroom ? (
+                    <AccessChip on icon={<Users className="size-3" />}>
+                      Family restroom
+                    </AccessChip>
+                  ) : null}
+                  {review.changingTable ? (
+                    <AccessChip on icon={<Baby className="size-3" />}>
+                      Changing table
+                    </AccessChip>
+                  ) : null}
                 </div>
                 {review.critique ? <p className="mt-2 text-base leading-relaxed">{review.critique}</p> : null}
                 {canReview ? <ReportReviewButton reviewId={review.id} /> : null}
@@ -629,6 +762,8 @@ export function ReviewForm({
     atmosphere: number;
     accessType: Exclude<AccessType, "unknown">;
     askForKey: boolean;
+    familyRestroom: boolean;
+    changingTable: boolean;
     critique: string;
     hoursOpen?: string;
     hoursClose?: string;
@@ -644,6 +779,8 @@ export function ReviewForm({
   const [atmosphere, setAtmosphere] = useState(4);
   const [customersOnly, setCustomersOnly] = useState(false);
   const [askForKey, setAskForKey] = useState(false);
+  const [familyRestroom, setFamilyRestroom] = useState(false);
+  const [changingTable, setChangingTable] = useState(false);
   const [critique, setCritique] = useState("");
   const [hoursOpen, setHoursOpen] = useState("");
   const [hoursClose, setHoursClose] = useState("");
@@ -678,6 +815,8 @@ export function ReviewForm({
           atmosphere,
           accessType,
           askForKey,
+          familyRestroom,
+          changingTable,
           critique: critique.trim(),
           hoursOpen: allDay ? "00:00" : hoursOpen || undefined,
           hoursClose: allDay ? "24:00" : hoursClose || undefined,
@@ -777,6 +916,38 @@ export function ReviewForm({
             >
               <KeyRound className="size-3.5" />
               Ask for key
+            </button>
+          </div>
+        </fieldset>
+        <fieldset data-ff-review-family-fields>
+          <legend className="text-sm font-medium">Family friendly</legend>
+          <p className="mt-1 text-[0.75rem] text-muted">Tap what you saw. Helps parents find the right stall.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              aria-pressed={familyRestroom}
+              data-ff-family-toggle
+              onClick={() => setFamilyRestroom((on) => !on)}
+              className={cn(
+                "inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-sm",
+                familyRestroom ? "bg-primary text-primary-foreground" : "bg-foreground/6",
+              )}
+            >
+              <Users className="size-3.5" />
+              Family restroom
+            </button>
+            <button
+              type="button"
+              aria-pressed={changingTable}
+              data-ff-changing-toggle
+              onClick={() => setChangingTable((on) => !on)}
+              className={cn(
+                "inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-sm",
+                changingTable ? "bg-primary text-primary-foreground" : "bg-foreground/6",
+              )}
+            >
+              <Baby className="size-3.5" />
+              Baby changing table
             </button>
           </div>
         </fieldset>

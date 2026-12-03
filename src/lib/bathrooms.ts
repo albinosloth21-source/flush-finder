@@ -52,6 +52,8 @@ type BathroomRow = {
   avg_atmosphere: number | string | null;
   ask_for_key?: boolean | number | string | null;
   customers_reviews?: number | string | null;
+  family_reports?: number | string | null;
+  changing_reports?: number | string | null;
 };
 
 type ReviewRow = {
@@ -71,6 +73,8 @@ type ReviewRow = {
   hours_open?: string | null;
   hours_close?: string | null;
   days_open?: string | null;
+  family_restroom?: boolean | number | string | null;
+  changing_table?: boolean | number | string | null;
 };
 
 function num(v: number | string | null | undefined): number | null {
@@ -108,6 +112,8 @@ function mapBathroom(row: BathroomRow, viewerId?: string | null): Bathroom {
     customersOnly:
       row.access_type === "customers" ||
       (rated && Math.round(Number(row.customers_reviews) || 0) * 2 >= reviewCount),
+    familyReports: Math.max(0, Math.round(Number(row.family_reports) || 0)),
+    changingTableReports: Math.max(0, Math.round(Number(row.changing_reports) || 0)),
   };
 }
 
@@ -122,6 +128,8 @@ function mapReview(row: ReviewRow): Review {
     atmosphere: row.atmosphere,
     accessType: row.access_type,
     askForKey: Boolean(row.ask_for_key),
+    familyRestroom: Boolean(row.family_restroom),
+    changingTable: Boolean(row.changing_table),
     critique: row.critique ?? "",
     reviewerName: row.reviewer_name?.trim() || "Verified account",
     reviewerTitle: row.reviewer_title?.trim() || null,
@@ -138,7 +146,9 @@ const BATHROOM_SELECT = `
   s.avg_rating, coalesce(s.review_count, 0) as review_count,
   s.avg_cleanliness, s.avg_availability, s.avg_accessibility, s.avg_atmosphere,
   coalesce(s.ask_for_key, false) as ask_for_key,
-  coalesce(s.customers_reviews, 0) as customers_reviews
+  coalesce(s.customers_reviews, 0) as customers_reviews,
+  coalesce(s.family_reports, 0) as family_reports,
+  coalesce(s.changing_reports, 0) as changing_reports
 `;
 
 const STATS_JOIN = `
@@ -151,7 +161,9 @@ const STATS_JOIN = `
            avg(accessibility)::float as avg_accessibility,
            avg(atmosphere)::float as avg_atmosphere,
            bool_or(coalesce(ask_for_key, false)) as ask_for_key,
-           count(*) filter (where access_type = 'customers')::int as customers_reviews
+           count(*) filter (where access_type = 'customers')::int as customers_reviews,
+           count(distinct user_id) filter (where family_restroom)::int as family_reports,
+           count(distinct user_id) filter (where changing_table)::int as changing_reports
     from reviews
     where coalesce(moderation_status, 'visible') in ('visible', 'approved')
     group by bathroom_id
@@ -162,7 +174,9 @@ const REVIEW_SELECT = `
   id, bathroom_id, rating, cleanliness, availability, accessibility, atmosphere,
   access_type, coalesce(ask_for_key, false) as ask_for_key, critique, coalesce(reviewer_name, 'Verified account') as reviewer_name,
   reviewer_title, created_at::text as created_at,
-  hours_open, hours_close, days_open
+  hours_open, hours_close, days_open,
+  coalesce(family_restroom, false) as family_restroom,
+  coalesce(changing_table, false) as changing_table
 `;
 
 let citySeedsPromise: Promise<void> | null = null;
@@ -537,6 +551,8 @@ export const addReview = createServerFn({ method: "POST" })
       atmosphere: scoreSchema,
       accessType: reviewAccessSchema,
       askForKey: z.boolean().optional(),
+      familyRestroom: z.boolean().optional(),
+      changingTable: z.boolean().optional(),
       critique: z.string().trim().max(600),
       hoursOpen: z.string().trim().max(8).optional(),
       hoursClose: z.string().trim().max(8).optional(),
@@ -559,8 +575,8 @@ export const addReview = createServerFn({ method: "POST" })
     const { joinDaysOpen } = await import("@/lib/search-radius");
     const daysOpen = joinDaysOpen(data.daysOpen ?? []);
     await sql.query(
-      `insert into reviews (id, bathroom_id, rating, cleanliness, availability, accessibility, atmosphere, access_type, ask_for_key, critique, user_id, reviewer_name, reviewer_title, hours_open, hours_close, days_open)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
+      `insert into reviews (id, bathroom_id, rating, cleanliness, availability, accessibility, atmosphere, access_type, ask_for_key, critique, user_id, reviewer_name, reviewer_title, hours_open, hours_close, days_open, family_restroom, changing_table)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`,
       [
         id,
         bathroomId,
@@ -578,6 +594,8 @@ export const addReview = createServerFn({ method: "POST" })
         data.hoursOpen || null,
         data.hoursClose || null,
         daysOpen,
+        Boolean(data.familyRestroom),
+        Boolean(data.changingTable),
       ],
     );
     const earned = await awardPoints(
