@@ -13,7 +13,8 @@ type CompactPoi = {
   k: CompactPoiKind;
 };
 
-let venueKeys: Promise<Set<string>> | null = null;
+type CatalogIndex = { keys?: string[]; tile?: number };
+let venueMeta: Promise<{ keys: Set<string>; tile: number }> | null = null;
 
 export function unpackKind(k: CompactPoiKind): {
   kind: "gas" | "grocery" | "toilet" | "business" | "restaurant";
@@ -57,15 +58,25 @@ export function unpackPoi(row: CompactPoi): Bathroom {
   );
 }
 
-export function restroomKeysForBounds(bounds: { south: number; west: number; north: number; east: number }): string[] {
-  const d = RESTROOM_TILE_DEG;
+export function tileKeysForBounds(
+  bounds: { south: number; west: number; north: number; east: number },
+  deg: number,
+): string[] {
   const keys: string[] = [];
-  for (let lat = Math.floor(bounds.south / d) * d; lat <= Math.floor(bounds.north / d) * d; lat += d) {
-    for (let lng = Math.floor(bounds.west / d) * d; lng <= Math.floor(bounds.east / d) * d; lng += d) {
+  const south = Math.floor(bounds.south / deg) * deg;
+  const north = Math.floor(bounds.north / deg) * deg;
+  const west = Math.floor(bounds.west / deg) * deg;
+  const east = Math.floor(bounds.east / deg) * deg;
+  for (let lat = south; lat <= north; lat += deg) {
+    for (let lng = west; lng <= east; lng += deg) {
       keys.push(`${lat}_${lng}`);
     }
   }
   return keys;
+}
+
+export function restroomKeysForBounds(bounds: { south: number; west: number; north: number; east: number }): string[] {
+  return tileKeysForBounds(bounds, RESTROOM_TILE_DEG);
 }
 
 function knownRestroomKeys(): Promise<Set<string>> {
@@ -76,12 +87,15 @@ function knownRestroomKeys(): Promise<Set<string>> {
   return restroomKeys;
 }
 
-function knownVenueKeys(): Promise<Set<string>> {
-  venueKeys ??= fetch("/catalog/v/index.json", { cache: "force-cache" })
-    .then((res) => (res.ok ? res.json() : { keys: [] }))
-    .then((json: { keys?: string[] }) => new Set(json.keys ?? []))
-    .catch(() => new Set<string>());
-  return venueKeys;
+function knownVenueMeta(): Promise<{ keys: Set<string>; tile: number }> {
+  venueMeta ??= fetch("/catalog/v/index.json", { cache: "force-cache" })
+    .then((res) => (res.ok ? res.json() : { keys: [], tile: 1 }))
+    .then((json: CatalogIndex) => ({
+      keys: new Set(json.keys ?? []),
+      tile: Number(json.tile) > 0 ? Number(json.tile) : 1,
+    }))
+    .catch(() => ({ keys: new Set<string>(), tile: 1 }));
+  return venueMeta;
 }
 
 async function loadTile(cacheKey: string, url: string, rooms: Bathroom[]) {
@@ -109,9 +123,9 @@ export async function loadPoiTiles(
   bounds: { south: number; west: number; north: number; east: number },
 ): Promise<Bathroom[]> {
   const rooms: Bathroom[] = [];
-  const [knownToilets, knownVenues] = await Promise.all([knownRestroomKeys(), knownVenueKeys()]);
+  const [knownToilets, venues] = await Promise.all([knownRestroomKeys(), knownVenueMeta()]);
   const restroomKeys = restroomKeysForBounds(bounds).filter((key) => knownToilets.has(key));
-  const venueTileKeys = restroomKeysForBounds(bounds).filter((key) => knownVenues.has(key));
+  const venueTileKeys = tileKeysForBounds(bounds, venues.tile).filter((key) => venues.keys.has(key));
   await Promise.all([
     ...keysForBounds(bounds).map((key) => loadTile(`c:${key}`, `/catalog/c/${key}.json`, rooms)),
     ...restroomKeys.map((key) => loadTile(`t:${key}`, `/catalog/t/${key}.json`, rooms)),

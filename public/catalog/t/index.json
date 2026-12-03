@@ -1,7 +1,7 @@
 {
  "tile": 5,
  "files": 68,
- "pois": 68508,
+ "pois": 71504,
  "keys": [
   "15_-155",
   "15_-160",
@@ -72,29 +72,32 @@
   "65_-150",
   "65_-155"
  ],
- "stats": {
-  "fetched": 80116,
-  "excluded": {
-   "access_customers": 2851,
-   "access_private": 1013,
-   "access_students": 8,
-   "access_no": 93,
-   "school": 1678,
-   "access_employees": 7,
-   "other": 16,
-   "worship": 184,
-   "cemetery": 214,
-   "access_staff": 3,
-   "prison": 14,
-   "closed": 4,
-   "access_members": 2
-  },
-  "deduped": 5313,
-  "nearExisting": 208,
-  "failedCells": [],
-  "added": 68508,
-  "named": 53092
+ "kinds": {
+  "t": 71504
  },
- "source": "OpenStreetMap contributors (ODbL), amenity=toilets",
- "harvested": "2026-10-16"
+ "stats": {
+  "fetched": 366020,
+  "excluded": {
+   "access_no": 52,
+   "access_private": 644,
+   "closed": 128,
+   "access_students": 20,
+   "access_customers": 1748,
+   "worship": 9,
+   "school": 6,
+   "access_employees": 6,
+   "access_members": 3
+  },
+  "foreign": 518,
+  "unnamed": 8514,
+  "noGeom": 0,
+  "preexisting": 68508,
+  "newCandidates": 6200,
+  "deduped": 2952,
+  "nearExisting": 252,
+  "added": 2996,
+  "total": 71504
+ },
+ "source": "OpenStreetMap contributors (ODbL), amenity=toilets and parks/venues with toilets=yes, merged additively",
+ "harvested": "2026-12-02"
 }

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { restroomKeysForBounds, unpackKind, unpackPoi } from "./poi-tiles.ts";
+import { restroomKeysForBounds, tileKeysForBounds, unpackKind, unpackPoi } from "./poi-tiles.ts";
 import { matchesNearbyFilter } from "./search-radius.ts";
 
 test("public restroom tile rows unpack as unverified public restrooms", () => {
@@ -51,4 +51,14 @@ test("venue catalog kinds unpack as public or customer places with restrooms", (
 
   assert.equal(unpackKind("c").kind, "business");
   assert.equal(unpackKind("h").accessType, "customers");
+});
+
+test("venue tiles can use 1 degree cells from the catalog index", () => {
+  assert.deepEqual(tileKeysForBounds({ south: 32.3, west: -96.2, north: 32.4, east: -96.1 }, 1), ["32_-97"]);
+  assert.deepEqual(tileKeysForBounds({ south: 32.9, west: -97.1, north: 33.1, east: -96.9 }, 1), [
+    "32_-98",
+    "32_-97",
+    "33_-98",
+    "33_-97",
+  ]);
 });
