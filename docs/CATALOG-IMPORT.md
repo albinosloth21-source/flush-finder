@@ -5,6 +5,35 @@ OpenStreetMap (© OpenStreetMap contributors, [ODbL](https://opendatacommons.org
 and shipped as static tiles under `public/catalog/`. The live app does not call
 Overpass when someone pans the map.
 
+## Harvest from a Geofabrik extract (preferred nationwide path)
+
+Do not call Overpass for a nationwide rebuild. Download the United States
+extract **once** from [Geofabrik](https://download.geofabrik.de/north-america.html)
+(`https://download.geofabrik.de/north-america/us-latest.osm.pbf`), cache it
+locally, and respect their terms (no repeated downloads of the same file).
+
+```bash
+# example cache location outside the repo
+mkdir -p /workspace/ff-osm-cache
+wget -c -U 'FlushFinder/1.0 (catalog harvest)' \
+  -O /workspace/ff-osm-cache/us-latest.osm.pbf \
+  https://download.geofabrik.de/north-america/us-latest.osm.pbf
+
+OSM_PBF=/workspace/ff-osm-cache/us-latest.osm.pbf node --experimental-strip-types scripts/harvest-from-pbf.mjs
+```
+
+This filters restroom-relevant objects with `osmium`, then writes 1-degree
+venue tiles to `public/catalog/v` (libraries, civic buildings, transit,
+highway rest areas, museums/visitor centres, restaurants/fast food,
+hotels/motels) and **additively** merges new public toilets and parks tagged
+`toilets=yes` into `public/catalog/t`. Existing toilet rows are kept as-is.
+Gas and grocery tiles are not touched. Intermediate PBF/GeoJSON files stay in
+the cache directory and are not committed.
+
+The older Overpass harvesters (`harvest-us-venues.mjs`,
+`harvest-us-restrooms.mjs`) remain for small refill jobs if a mirror is
+reachable; they are not used for a full US rebuild.
+
 ## Harvest (no production database)
 
 From the repo root, with a cache directory (default `.cache/venues`):
