@@ -57,7 +57,10 @@ export type Review = {
   changingTable?: boolean;
   critique: string;
   reviewerName: string;
+  /** Title label shown beside the reviewer's name, or null when they have none. */
   reviewerTitle: string | null;
+  /** Public catalog id of that title (drives color and banner style), or null. */
+  reviewerTitleId?: string | null;
   createdAt: string;
   hoursOpen: string | null;
   hoursClose: string | null;

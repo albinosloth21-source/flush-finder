@@ -7,6 +7,7 @@ import { OSM_MAX_SPAN_M } from "@/lib/constants";
 import { mergeBathrooms, hideRemoved } from "@/lib/merge-bathrooms";
 import { assertCivil } from "@/lib/moderation";
 import { parseDaysOpen } from "@/lib/search-radius";
+import { resolveReviewerBadge } from "@/lib/badges";
 import { isWorshipVenue } from "@/lib/worship";
 import type {
   AccessType,
@@ -68,6 +69,7 @@ type ReviewRow = {
   critique: string;
   reviewer_name: string | null;
   reviewer_title: string | null;
+  reviewer_equipped_badge?: string | null;
   created_at: string;
   ask_for_key?: boolean | number | string | null;
   hours_open?: string | null;
@@ -118,6 +120,7 @@ function mapBathroom(row: BathroomRow, viewerId?: string | null): Bathroom {
 }
 
 function mapReview(row: ReviewRow): Review {
+  const badge = resolveReviewerBadge(row.reviewer_equipped_badge, row.reviewer_title);
   return {
     id: row.id,
     bathroomId: row.bathroom_id,
@@ -132,7 +135,8 @@ function mapReview(row: ReviewRow): Review {
     changingTable: Boolean(row.changing_table),
     critique: row.critique ?? "",
     reviewerName: row.reviewer_name?.trim() || "Verified account",
-    reviewerTitle: row.reviewer_title?.trim() || null,
+    reviewerTitle: badge?.title ?? (row.reviewer_title?.trim() || null),
+    reviewerTitleId: badge?.id ?? null,
     createdAt: row.created_at,
     hoursOpen: row.hours_open?.trim() || null,
     hoursClose: row.hours_close?.trim() || null,
@@ -170,14 +174,18 @@ const STATS_JOIN = `
   ) s on s.bathroom_id = b.id
 `;
 
+// Reviews are read with the alias `r`. The profile join only supplies the
+// reviewer's currently equipped title id (a public catalog id, never the
+// user id, email or points).
 const REVIEW_SELECT = `
-  id, bathroom_id, rating, cleanliness, availability, accessibility, atmosphere,
-  access_type, coalesce(ask_for_key, false) as ask_for_key, critique, coalesce(reviewer_name, 'Verified account') as reviewer_name,
-  reviewer_title, created_at::text as created_at,
-  hours_open, hours_close, days_open,
-  coalesce(family_restroom, false) as family_restroom,
-  coalesce(changing_table, false) as changing_table
+  r.id, r.bathroom_id, r.rating, r.cleanliness, r.availability, r.accessibility, r.atmosphere,
+  r.access_type, coalesce(r.ask_for_key, false) as ask_for_key, r.critique, coalesce(r.reviewer_name, 'Verified account') as reviewer_name,
+  r.reviewer_title, p.equipped_badge as reviewer_equipped_badge, r.created_at::text as created_at,
+  r.hours_open, r.hours_close, r.days_open,
+  coalesce(r.family_restroom, false) as family_restroom,
+  coalesce(r.changing_table, false) as changing_table
 `;
+const REVIEW_FROM = `from reviews r left join profiles p on p.user_id = r.user_id`;
 
 let citySeedsPromise: Promise<void> | null = null;
 async function ensureCitySeeds(sql: Awaited<ReturnType<typeof getSql>>) {
@@ -299,9 +307,9 @@ export const getReviews = createServerFn({ method: "GET" })
     const sql = await getSql();
     const rows = await sql.query<ReviewRow>(
       `select ${REVIEW_SELECT}
-       from reviews
-       where bathroom_id = $1 and coalesce(moderation_status, 'visible') in ('visible', 'approved')
-       order by created_at desc
+       ${REVIEW_FROM}
+       where r.bathroom_id = $1 and coalesce(r.moderation_status, 'visible') in ('visible', 'approved')
+       order by r.created_at desc
        limit 50`,
       [data.bathroomId],
     );
@@ -610,8 +618,9 @@ export const addReview = createServerFn({ method: "POST" })
     );
     const reviews = await sql.query<ReviewRow>(
       `select ${REVIEW_SELECT}
-       from reviews where bathroom_id = $1 and coalesce(moderation_status, 'visible') in ('visible', 'approved')
-       order by created_at desc limit 50`,
+       ${REVIEW_FROM}
+       where r.bathroom_id = $1 and coalesce(r.moderation_status, 'visible') in ('visible', 'approved')
+       order by r.created_at desc limit 50`,
       [bathroomId],
     );
     const bathroom = rooms[0] ? mapBathroom(rooms[0], reviewer.userId) : null;

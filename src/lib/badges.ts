@@ -166,6 +166,20 @@ export function getBadge(id: string | null | undefined): BadgeDef | null {
   return BADGE_BY_ID.get(id) ?? null;
 }
 
+/**
+ * Which title to show beside a reviewer's name. Prefers the title they have
+ * equipped right now (so changing titles updates old reviews too) and falls
+ * back to the title text saved when the review was written. Returns null when
+ * the reviewer has no title, so the review shows the name only.
+ */
+export function resolveReviewerBadge(equippedId: string | null | undefined, snapshotTitle: string | null | undefined): BadgeDef | null {
+  const live = getBadge(equippedId?.trim());
+  if (live) return live;
+  const saved = snapshotTitle?.trim().toLowerCase();
+  if (!saved) return null;
+  return BADGES.find((badge) => badge.title.toLowerCase() === saved) ?? null;
+}
+
 export function reviewPoints(input: {
   rating?: number | null;
   critique?: string | null;
