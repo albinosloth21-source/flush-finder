@@ -425,6 +425,13 @@
   padding: 0.35rem 0.8rem;
 }
 
+/* Title beside a reviewer name: never wider than the card, ellipsis on tiny phones. */
+.ff-title-badge.ff-review-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
 .ff-title-badge.cut-chip { border-radius: 999px; }
 .ff-title-badge.cut-plaque { border-radius: 0.35rem; }
 .ff-title-badge.cut-ribbon { border-radius: 0.15rem 0.85rem; }

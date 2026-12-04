@@ -48,6 +48,7 @@ import type { AccessType, Bathroom, Review, VenueKind, WalkingRoute } from "@/li
 import { CIVIL_COPY, isCivil } from "@/lib/moderation";
 import { reviewPoints } from "@/lib/badges";
 import { overallScore } from "@/lib/toilet-score";
+import { ReviewerByline } from "@/components/badge-chip";
 import { FlushLoader } from "@/components/flush-loader";
 import { TakeMeThere } from "@/components/take-me-there";
 import { isGoldenThrone } from "@/lib/throne-fx";
@@ -307,10 +308,7 @@ function FeaturePanel({
           flagged.map((review) => (
             <li key={review.id} className="rounded-[var(--radius-lg)] bg-foreground/4 p-3.5">
               <div className="flex items-start justify-between gap-3">
-                <p className="text-[0.75rem] font-medium">
-                  {review.reviewerName}
-                  <span className="ml-1.5 font-normal text-subtle"> · Verified</span>
-                </p>
+                <ReviewerByline name={review.reviewerName} titleId={review.reviewerTitleId} titleLabel={review.reviewerTitle} />
                 <time className="text-[0.75rem] text-subtle" dateTime={review.createdAt}>
                   {safeRelative(review.createdAt)}
                 </time>
@@ -650,13 +648,12 @@ export function BathroomDetail({
                     {safeRelative(review.createdAt)}
                   </time>
                 </div>
-                <p className="mt-1 text-[0.75rem] font-medium">
-                  {review.reviewerName}
-                  <span className="ml-1.5 font-normal text-subtle"> · Verified</span>
-                </p>
-                {review.reviewerTitle ? (
-                  <p className="mt-1 text-[0.6875rem] font-medium tracking-wide text-primary">{review.reviewerTitle}</p>
-                ) : null}
+                <ReviewerByline
+                  className="mt-1"
+                  name={review.reviewerName}
+                  titleId={review.reviewerTitleId}
+                  titleLabel={review.reviewerTitle}
+                />
                 <ReviewAspects review={review} />
                 {formatOperatingHours(review) ? (
                   <p className="mt-1.5 flex items-center gap-1.5 text-[0.75rem] text-muted">
