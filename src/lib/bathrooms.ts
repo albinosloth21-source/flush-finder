@@ -70,6 +70,7 @@ type ReviewRow = {
   reviewer_name: string | null;
   reviewer_title: string | null;
   reviewer_equipped_badge?: string | null;
+  has_author?: boolean | number | string | null;
   created_at: string;
   ask_for_key?: boolean | number | string | null;
   hours_open?: string | null;
@@ -120,7 +121,8 @@ function mapBathroom(row: BathroomRow, viewerId?: string | null): Bathroom {
 }
 
 function mapReview(row: ReviewRow): Review {
-  const badge = resolveReviewerBadge(row.reviewer_equipped_badge, row.reviewer_title);
+  const hasAuthor = Boolean(row.has_author);
+  const badge = resolveReviewerBadge(row.reviewer_equipped_badge, row.reviewer_title, hasAuthor);
   return {
     id: row.id,
     bathroomId: row.bathroom_id,
@@ -175,12 +177,13 @@ const STATS_JOIN = `
 `;
 
 // Reviews are read with the alias `r`. The profile join only supplies the
-// reviewer's currently equipped title id (a public catalog id, never the
-// user id, email or points).
+// reviewer's currently equipped title id (a public catalog id). Whether the
+// review still has an author is exposed as the boolean `has_author`, never
+// the user id, email or points.
 const REVIEW_SELECT = `
   r.id, r.bathroom_id, r.rating, r.cleanliness, r.availability, r.accessibility, r.atmosphere,
   r.access_type, coalesce(r.ask_for_key, false) as ask_for_key, r.critique, coalesce(r.reviewer_name, 'Verified account') as reviewer_name,
-  r.reviewer_title, p.equipped_badge as reviewer_equipped_badge, r.created_at::text as created_at,
+  r.reviewer_title, p.equipped_badge as reviewer_equipped_badge, (r.user_id is not null) as has_author, r.created_at::text as created_at,
   r.hours_open, r.hours_close, r.days_open,
   coalesce(r.family_restroom, false) as family_restroom,
   coalesce(r.changing_table, false) as changing_table

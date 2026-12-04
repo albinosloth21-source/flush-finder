@@ -169,15 +169,28 @@ export function getBadge(id: string | null | undefined): BadgeDef | null {
 /**
  * Which title to show beside a reviewer's name. Prefers the title they have
  * equipped right now (so changing titles updates old reviews too) and falls
- * back to the title text saved when the review was written. Returns null when
- * the reviewer has no title, so the review shows the name only.
+ * back to the title text saved when the review was written.
+ *
+ * When the review still has an author but nothing is equipped or saved, show
+ * Flush Newbie. That title is only written into the profile when the user
+ * first opens the account or wallet screen, so many real reviews would
+ * otherwise show a name with no title. Deleted-account reviews have no
+ * author (`hasAuthor` is false) and stay name-only.
  */
-export function resolveReviewerBadge(equippedId: string | null | undefined, snapshotTitle: string | null | undefined): BadgeDef | null {
+export function resolveReviewerBadge(
+  equippedId: string | null | undefined,
+  snapshotTitle: string | null | undefined,
+  hasAuthor = false,
+): BadgeDef | null {
   const live = getBadge(equippedId?.trim());
   if (live) return live;
   const saved = snapshotTitle?.trim().toLowerCase();
-  if (!saved) return null;
-  return BADGES.find((badge) => badge.title.toLowerCase() === saved) ?? null;
+  if (saved) {
+    const fromSnapshot = BADGES.find((badge) => badge.title.toLowerCase() === saved) ?? null;
+    if (fromSnapshot) return fromSnapshot;
+  }
+  if (hasAuthor) return getBadge("flush-newbie");
+  return null;
 }
 
 export function reviewPoints(input: {
